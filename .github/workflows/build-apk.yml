@@ -1,0 +1,95 @@
+name: Build Touchline APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Android APK (Touchline)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies and build web app
+        run: |
+          npm install
+          npm run build
+
+      - name: Add Capacitor Android project
+        run: |
+          npm install --no-save @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Apply Touchline icons and portrait settings
+        run: |
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+          fi
+
+          ICON_SRC="public/pwa-512x512.png"
+          MASK_SRC="public/pwa-maskable-512x512.png"
+          RES_DIR="android/app/src/main/res"
+
+          declare -A LAUNCHER_SIZES=(
+            ["mdpi"]=48
+            ["hdpi"]=72
+            ["xhdpi"]=96
+            ["xxhdpi"]=144
+            ["xxxhdpi"]=192
+          )
+          declare -A FOREGROUND_SIZES=(
+            ["mdpi"]=108
+            ["hdpi"]=162
+            ["xhdpi"]=216
+            ["xxhdpi"]=324
+            ["xxxhdpi"]=432
+          )
+
+          for density in "${!LAUNCHER_SIZES[@]}"; do
+            sz=${LAUNCHER_SIZES[$density]}
+            fg=${FOREGROUND_SIZES[$density]}
+            dir="${RES_DIR}/mipmap-${density}"
+            mkdir -p "$dir"
+            convert "$ICON_SRC" -resize "${sz}x${sz}" "${dir}/ic_launcher.png"
+            convert "$ICON_SRC" -resize "${sz}x${sz}" "${dir}/ic_launcher_round.png"
+            convert "$MASK_SRC" -resize "${fg}x${fg}" "${dir}/ic_launcher_foreground.png"
+          done
+
+          node scripts/prepare-android.mjs
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Touchline.apk
+
+      - name: Upload Touchline.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Touchline-APK
+          path: Touchline.apk
+          if-no-files-found: error

@@ -1,0 +1,8 @@
+{
+  "appId": "com.touchline.game",
+  "appName": "Touchline",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0b0d14"
+  }
+}
