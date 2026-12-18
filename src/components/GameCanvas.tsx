@@ -12,7 +12,7 @@ import {
 } from '../game/types';
 
 export const LOGICAL_WIDTH = 540;
-export const LOGICAL_HEIGHT = 960;
+const DEFAULT_LOGICAL_HEIGHT = 960;
 const LANE_COUNT = 4;
 const LANE_WIDTH = LOGICAL_WIDTH / LANE_COUNT;
 const ALL_LANES = [0, 1, 2, 3];
@@ -177,6 +177,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     lastEmittedScore: -1,
     lastEmittedStars: -1,
     lastEmittedSpeed: -1,
+    logicalHeight: DEFAULT_LOGICAL_HEIGHT,
   });
 
   // Initialize bokeh orbs once
@@ -185,7 +186,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     for (let i = 0; i < 18; i++) {
       orbs.push({
         x: Math.random() * LOGICAL_WIDTH,
-        y: Math.random() * LOGICAL_HEIGHT,
+        y: Math.random() * DEFAULT_LOGICAL_HEIGHT,
         radius: 18 + Math.random() * 44,
         vx: (Math.random() - 0.5) * 14,
         vy: -12 - Math.random() * 22,
@@ -299,7 +300,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           t.lane === lane &&
           t.status === 'active' &&
           t.yBottom > 0 &&
-          t.yBottom - t.height < LOGICAL_HEIGHT
+          t.yBottom - t.height < sim.logicalHeight
       )
       .sort((a, b) => b.yBottom - a.yBottom);
 
@@ -331,7 +332,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     target.hitFlash = 1;
 
     const hitX = lane * LANE_WIDTH + LANE_WIDTH / 2;
-    const hitY = Math.min(LOGICAL_HEIGHT - 60, Math.max(80, target.yBottom - 36));
+    const hitY = Math.min(sim.logicalHeight - 60, Math.max(80, target.yBottom - 36));
     const currentTheme = THEMES[sim.themeIndex % THEMES.length];
     const burstColor = `rgb(${currentTheme.tileTop.join(',')})`;
 
@@ -417,8 +418,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const targetW = Math.round(LOGICAL_WIDTH * dpr);
-      const targetH = Math.round(LOGICAL_HEIGHT * dpr);
+      const cssW = canvas.clientWidth || LOGICAL_WIDTH;
+      const cssH = canvas.clientHeight || DEFAULT_LOGICAL_HEIGHT;
+      const logicalH = Math.max(640, (LOGICAL_WIDTH * cssH) / cssW);
+      simRef.current.logicalHeight = logicalH;
+
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
@@ -430,8 +436,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         return;
       }
 
+      const scale = (cssW * dpr) / LOGICAL_WIDTH;
       ctx.save();
-      ctx.scale(dpr, dpr);
+      ctx.scale(scale, scale);
 
       const sim = simRef.current;
       const state = gameStateRef.current;
@@ -466,7 +473,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         orb.x += orb.vx * dt;
         orb.y += orb.vy * dt;
         if (orb.y < -orb.radius * 2) {
-          orb.y = LOGICAL_HEIGHT + orb.radius * 2;
+          orb.y = logicalH + orb.radius * 2;
           orb.x = Math.random() * LOGICAL_WIDTH;
         }
         if (orb.x < -orb.radius * 2) orb.x = LOGICAL_WIDTH + orb.radius;
@@ -499,7 +506,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               const cx = tile.lane * LANE_WIDTH + LANE_WIDTH / 2;
               const fillTopY = Math.max(
                 40,
-                Math.min(LOGICAL_HEIGHT - 30, tile.yBottom - tile.height * tile.holdProgress)
+                Math.min(logicalH - 30, tile.yBottom - tile.height * tile.holdProgress)
               );
               sim.particles.push({
                 x: cx + (Math.random() - 0.5) * 32,
@@ -526,7 +533,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           // Missed tiles simply pass through without ending the game!
           const yTop = tile.yBottom - tile.height;
-          if (tile.status === 'active' && yTop > LOGICAL_HEIGHT) {
+          if (tile.status === 'active' && yTop > logicalH) {
             tile.status = 'cleared';
             tile.clearedAlpha = 0.12;
             sim.combo = 0;
@@ -534,10 +541,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
 
         // Prune scrolled-out tiles
-        sim.tiles = sim.tiles.filter((t) => t.yBottom - t.height < LOGICAL_HEIGHT + 120);
+        sim.tiles = sim.tiles.filter((t) => t.yBottom - t.height < logicalH + 120);
 
         // Continuously spawn new tiles above the top edge
-        let minTop = LOGICAL_HEIGHT;
+        let minTop = logicalH;
         let topmostTile: Tile | null = null;
         for (const t of sim.tiles) {
           const top = t.yBottom - t.height;
@@ -647,12 +654,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const prevTheme = THEMES[prevIdx];
       const tBlend = sim.themeBlend;
 
-      const skyGrad = ctx.createLinearGradient(0, 0, LOGICAL_WIDTH * 0.25, LOGICAL_HEIGHT);
+      const skyGrad = ctx.createLinearGradient(0, 0, LOGICAL_WIDTH * 0.25, logicalH);
       skyGrad.addColorStop(0, lerpRgb(prevTheme.skyTop, curTheme.skyTop, tBlend));
       skyGrad.addColorStop(0.5, lerpRgb(prevTheme.skyMid, curTheme.skyMid, tBlend));
       skyGrad.addColorStop(1, lerpRgb(prevTheme.skyBottom, curTheme.skyBottom, tBlend));
       ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, logicalH);
 
       for (const orb of sim.bokehOrbs) {
         const orbGrad = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, orb.radius);
@@ -669,7 +676,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.save();
         ctx.globalAlpha = lf.alpha;
         ctx.fillStyle = lf.color;
-        ctx.fillRect(lf.lane * LANE_WIDTH, 0, LANE_WIDTH, LOGICAL_HEIGHT);
+        ctx.fillRect(lf.lane * LANE_WIDTH, 0, LANE_WIDTH, logicalH);
         ctx.restore();
       }
 
@@ -679,12 +686,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const x = i * LANE_WIDTH;
         ctx.beginPath();
         ctx.moveTo(x, 0);
-        ctx.lineTo(x, LOGICAL_HEIGHT);
+        ctx.lineTo(x, logicalH);
         ctx.stroke();
       }
 
-      const hitGuideY = LOGICAL_HEIGHT - 140;
-      const guideGrad = ctx.createLinearGradient(0, hitGuideY - 30, 0, LOGICAL_HEIGHT);
+      const hitGuideY = logicalH - 140;
+      const guideGrad = ctx.createLinearGradient(0, hitGuideY - 30, 0, logicalH);
       guideGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
       guideGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.14)');
       guideGrad.addColorStop(1, 'rgba(255, 255, 255, 0.04)');
@@ -698,7 +705,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.textBaseline = 'middle';
         for (let i = 0; i < LANE_COUNT; i++) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-          ctx.fillText(keys[i], i * LANE_WIDTH + LANE_WIDTH / 2, LOGICAL_HEIGHT - 26);
+          ctx.fillText(keys[i], i * LANE_WIDTH + LANE_WIDTH / 2, logicalH - 26);
         }
       }
 
@@ -711,7 +718,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const yTop = tile.yBottom - tile.height;
         const h = tile.height - 2;
 
-        if (yTop > LOGICAL_HEIGHT + 20 || tile.yBottom < -20) continue;
+        if (yTop > logicalH + 20 || tile.yBottom < -20) continue;
 
         if (tile.status === 'cleared') {
           ctx.save();
@@ -773,7 +780,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             ctx.fill();
 
             const activeRingY = Math.min(
-              LOGICAL_HEIGHT - 32,
+              logicalH - 32,
               Math.max(trackTopY, fillTop)
             );
             ctx.save();
@@ -843,7 +850,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const clientToLogical = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
       const x = ((clientX - rect.left) / rect.width) * LOGICAL_WIDTH;
-      const y = ((clientY - rect.top) / rect.height) * LOGICAL_HEIGHT;
+      const y = ((clientY - rect.top) / rect.height) * simRef.current.logicalHeight;
       const lane = Math.max(0, Math.min(LANE_COUNT - 1, Math.floor(x / LANE_WIDTH)));
       return { x, y, lane };
     };

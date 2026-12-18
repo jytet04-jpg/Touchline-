@@ -131,14 +131,14 @@ export default function App() {
   }, []);
 
   return (
-    <main className="relative flex h-dvh w-screen items-center justify-center overflow-hidden bg-[#0b0d14] p-2 sm:p-4">
+    <main className="relative flex h-dvh w-screen items-center justify-center overflow-hidden bg-[#0b0d14] portrait:p-0 landscape:p-4">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute h-[75vh] w-[60vw] max-w-[560px] rounded-full bg-gradient-to-tr from-sky-500/18 via-rose-400/15 to-amber-300/18 blur-3xl"
+        className="pointer-events-none absolute hidden h-[75vh] w-[60vw] max-w-[560px] rounded-full bg-gradient-to-tr from-sky-500/18 via-rose-400/15 to-amber-300/18 blur-3xl landscape:block"
       />
 
-      {/* Strict 9:16 Vertical Game Frame */}
-      <div className="relative aspect-[9/16] h-[min(94dvh,calc(94vw*16/9))] w-[min(94vw,calc(94dvh*9/16))] overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
+      {/* Full-screen edge-to-edge in portrait, 9:16 vertical stage on landscape/desktop */}
+      <div className="relative overflow-hidden bg-slate-900 portrait:h-full portrait:w-full portrait:rounded-none portrait:border-0 portrait:shadow-none landscape:aspect-[9/16] landscape:h-[min(94dvh,calc(94vw*16/9))] landscape:w-[min(94vw,calc(94dvh*9/16))] landscape:rounded-2xl landscape:border landscape:border-white/15 landscape:shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
         <GameCanvas
           gameState={gameState}
           settings={settings}

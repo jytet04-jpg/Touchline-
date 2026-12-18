@@ -21,20 +21,20 @@ const colorsPath = path.join(valuesDir, 'colors.xml');
 if (fs.existsSync(bgPath)) {
   const xml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0F172A</color>
+    <color name="ic_launcher_background">#A69ED8</color>
 </resources>
 `;
   fs.writeFileSync(bgPath, xml, 'utf8');
-  console.log('Updated ic_launcher_background.xml to #0F172A.');
+  console.log('Updated ic_launcher_background.xml to #A69ED8.');
 } else if (fs.existsSync(colorsPath)) {
   let colorsXml = fs.readFileSync(colorsPath, 'utf8');
   if (colorsXml.includes('ic_launcher_background')) {
     colorsXml = colorsXml.replace(
       /<color name="ic_launcher_background">.*?<\/color>/,
-      '<color name="ic_launcher_background">#0F172A</color>'
+      '<color name="ic_launcher_background">#A69ED8</color>'
     );
     fs.writeFileSync(colorsPath, colorsXml, 'utf8');
-    console.log('Updated ic_launcher_background in colors.xml to #0F172A.');
+    console.log('Updated ic_launcher_background in colors.xml to #A69ED8.');
   }
 }
 
@@ -51,4 +51,17 @@ if (fs.existsSync(stringsPath)) {
   );
   fs.writeFileSync(stringsPath, stringsXml, 'utf8');
   console.log('Ensured strings.xml app_name is Touchline.');
+}
+
+const stylesPath = path.join(valuesDir, 'styles.xml');
+if (fs.existsSync(stylesPath)) {
+  let stylesXml = fs.readFileSync(stylesPath, 'utf8');
+  if (!stylesXml.includes('windowFullscreen')) {
+    stylesXml = stylesXml.replace(
+      /(<style name="AppTheme\.NoActionBar"[^>]*>)/,
+      `$1\n        <item name="android:windowFullscreen">true</item>\n        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>`
+    );
+    fs.writeFileSync(stylesPath, stylesXml, 'utf8');
+    console.log('Configured AppTheme.NoActionBar for fullscreen edge-to-edge display.');
+  }
 }

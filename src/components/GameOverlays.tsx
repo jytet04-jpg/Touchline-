@@ -159,7 +159,7 @@ export const TopHud: React.FC<TopHudProps> = ({
   const clampSpeed = (v: number) => Math.round(Math.min(3.0, Math.max(0.4, v)) * 10) / 10;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-3 pt-3">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       {/* Left: Live speed stepper */}
       <div className="pointer-events-auto flex items-center gap-0.5 rounded-lg bg-white/55 px-1 py-1 backdrop-blur-md shadow-xs">
         <button
@@ -271,10 +271,10 @@ export const TitleMenu: React.FC<TitleMenuProps> = ({
   };
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col justify-between bg-slate-950/15 p-4 backdrop-blur-[4px]">
+    <div className="absolute inset-0 z-30 flex flex-col justify-between bg-slate-950/15 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-[4px]">
       <div className="flex items-center justify-between pt-1">
         <div className="text-xs font-semibold text-white drop-shadow-xs">
-          9:16 Dikey · Kesintisiz Akış
+          Tam Ekran · Kesintisiz Akış
         </div>
         <div className="flex items-center gap-1.5">
           {installPrompt && (
